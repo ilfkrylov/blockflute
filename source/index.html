@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Аппликатура блокфлейты</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <header id="header">
+    <h1>Аппликатура блокфлейты</h1>
+    <div class="header-actions">
+
+      <!-- Play / Pause -->
+      <button id="playBtn" class="header-btn" aria-label="Воспроизвести" data-tooltip="Воспроизвести">
+        <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5,3 19,12 5,21"/>
+        </svg>
+        <svg id="pauseIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+          <rect x="6" y="4" width="4" height="16" rx="1"/>
+          <rect x="14" y="4" width="4" height="16" rx="1"/>
+        </svg>
+      </button>
+
+      <!-- Shuffle / Ordered -->
+      <button id="shuffleBtn" class="header-btn" aria-label="Перемешать" data-tooltip="Перемешать">
+        <!-- Иконка «перемешать» — показывается когда порядок НЕ перемешан -->
+        <svg id="shuffleIcon" width="18" height="18" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 3 21 3 21 8"/>
+          <line x1="4" y1="20" x2="21" y2="3"/>
+          <polyline points="21 16 21 21 16 21"/>
+          <line x1="15" y1="15" x2="21" y2="21"/>
+        </svg>
+        <!-- Иконка «по порядку» — показывается когда порядок перемешан -->
+        <svg id="shuffleActiveIcon" width="18" height="18" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <line x1="3" y1="8"  x2="18" y2="8"/>
+          <polyline points="14 4 18 8 14 12"/>
+          <line x1="3" y1="16" x2="18" y2="16"/>
+          <polyline points="14 12 18 16 14 20"/>
+        </svg>
+      </button>
+
+      <!-- Settings -->
+      <button id="settingsBtn" class="header-btn" aria-label="Настройки" data-tooltip="Настройки">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83
+                   l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21
+                   a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0
+                   -1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0
+                   4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65
+                   0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1
+                   2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0
+                   1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65
+                   0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65
+                   0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09
+                   a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Fingering (full flute image, not cropped) -->
+  <div id="fingeringSection">
+
+    <!--
+      КАК ПОДГОНЯЕТСЯ РАЗМЕР ИЗОБРАЖЕНИЯ ФЛЕЙТЫ
+      ══════════════════════════════════════════
+      Изображение blockFluteVertical.png: x=0…97, y=0…1001 (SVG-координаты).
+      viewBox задаёт видимую область: "-80 0 257 1001"
+        • левый отступ:  x = −80…0   (80 единиц — для надписи «Левая рука»)
+        • флейта:        x = 0…97    (97 единиц — само изображение)
+        • правый отступ: x = 97…177  (80 единиц — для надписи «Правая рука»)
+
+      Чтобы сдвинуть кружок F(1) ещё левее:
+        • Уменьшите HOLE_POS[1].cx в app.js (можно до отрицательных значений).
+        • Кружок не обрежется, пока cx − HOLE_R >= −80 (левая граница viewBox).
+        • Для большего отступа увеличьте оба числа одновременно:
+          "-80" → "-100", "257" → "277".
+    -->
+    <svg id="fingeringSvg"
+         viewBox="-80 0 257 1001"
+         preserveAspectRatio="xMidYMid meet"
+         xmlns="http://www.w3.org/2000/svg"
+         role="img"
+         aria-label="Аппликатура">
+      <defs>
+        <!--
+          Градиент полузакрытого отверстия: верх открыт (stop-color #ffffff),
+          низ закрыт (stop-color #FF8904).
+          Чтобы изменить цвета — отредактируйте stop-color ниже.
+        -->
+        <linearGradient id="halfGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%"   stop-color="#ffffff"/>
+          <stop offset="33%"  stop-color="#ffffff"/>
+          <stop offset="33%"  stop-color="#FF8904"/>
+          <stop offset="100%" stop-color="#FF8904"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Flute image — full, not cropped -->
+      <image href="images/blockFluteVertical.png"
+             x="0" y="0" width="97" height="1001"/>
+
+      <!-- ─── Подсказка по рукам ────────────────────────────────────────────
+           Черта: y = (cy_hole4 + cy_hole5) / 2 = (576 + 645) / 2 = 610.
+           Чтобы сдвинуть черту — измените y="610" у <line> и y-координаты у <text>.
+           Чтобы изменить размер текста — font-size (единицы SVG-координат).
+           Левый margin  (x −80…0):   центр x=−40, надпись выше черты.
+           Правый margin (x 97…177):  центр x=137, надпись ниже черты.
+           ─────────────────────────────────────────────────────────────────── -->
+      <g id="handGuide">
+
+        <!-- Разделительная черта — пересекает флейту и оба поля -->
+        <line x1="-80" y1="610" x2="177" y2="610"
+              stroke="#c8c8c8" stroke-width="0.8"/>
+
+        <!-- «Левая рука» — горизонтально, в левом поле, выше черты -->
+        <text x="-40" y="573" text-anchor="middle" font-size="22"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif"
+              font-weight="400" fill="#a1a1aa">Левая</text>
+        <text x="-40" y="599" text-anchor="middle" font-size="22"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif"
+              font-weight="400" fill="#a1a1aa">рука</text>
+
+        <!-- «Правая рука» — горизонтально, в правом поле, ниже черты -->
+        <text x="137" y="634" text-anchor="middle" font-size="22"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif"
+              font-weight="400" fill="#a1a1aa">Правая</text>
+        <text x="137" y="660" text-anchor="middle" font-size="22"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif"
+              font-weight="400" fill="#a1a1aa">рука</text>
+
+      </g>
+
+      <!-- Finger holes — rendered by JS -->
+      <g id="holesGroup"></g>
+    </svg>
+  </div>
+
+  <!-- Список нот (под флейтой, над нотным станом/клавишами) -->
+  <nav id="notesNav" aria-label="Список нот">
+    <ul id="notesList"></ul>
+  </nav>
+
+  <!-- Bottom panel: musical staff or piano keys -->
+  <div id="bottomPanel">
+    <div id="staffContainer"></div>
+    <div id="pianoContainer" style="display:none"></div>
+  </div>
+
+</div>
+
+<!-- Settings modal (bottom sheet) -->
+<div id="settingsModal" hidden>
+  <div id="settingsOverlay"></div>
+  <div id="settingsPanel" role="dialog" aria-modal="true" aria-label="Настройки">
+
+    <div class="s-header">
+      <h2>Настройки</h2>
+      <button id="settingsClose" aria-label="Закрыть">&#10005;</button>
+    </div>
+
+    <div class="s-group">
+      <span class="s-label">Система</span>
+      <div class="segmented" id="systemBtns">
+        <button class="seg-btn"        data-system="baroque">Барочная</button>
+        <button class="seg-btn active" data-system="german">Германская</button>
+      </div>
+    </div>
+
+    <div class="s-group">
+      <span class="s-label">Отображение</span>
+      <div class="pill-row" id="displayBtns">
+        <button class="pill-btn" data-display="staff">Нотный стан</button>
+        <button class="pill-btn active" data-display="piano">Клавиши</button>
+      </div>
+    </div>
+
+    <!-- Тоггл — включает/выключает фильтрацию по гамме.
+         Когда выключен, блоки «Тоника» и «Тип гаммы» становятся неактивными. -->
+    <div class="s-group">
+      <label class="toggle-row">
+        <input type="checkbox" id="scaleFilter" checked>
+        <span>Только ноты гаммы</span>
+      </label>
+    </div>
+
+    <div class="s-group" id="rootGroup">
+      <span class="s-label">Тоника</span>
+      <div class="pill-row" id="rootBtns"></div>
+    </div>
+
+    <div class="s-group" id="scaleTypeGroup">
+      <span class="s-label">Тип гаммы</span>
+      <div class="pill-row" id="scaleTypeBtns"></div>
+    </div>
+
+    <div class="s-divider"></div>
+
+    <div class="s-group" id="langGroup">
+      <span class="s-label">Язык</span>
+      <div class="segmented" id="langBtns">
+        <button class="seg-btn" data-lang="ru">Русский</button>
+        <button class="seg-btn" data-lang="en">English</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
