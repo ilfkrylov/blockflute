@@ -1,5 +1,7 @@
 'use strict';
 
+const MUSIC = window.MUSIC;
+
 // ═══════════════════════════════════════════════════════════════
 // TRANSLATIONS
 // ═══════════════════════════════════════════════════════════════
@@ -33,7 +35,6 @@ const TRANSLATIONS = {
     blues:           'Blues',
     major_pentatonic:'Major Pentatonic',
     minor_pentatonic:'Minor Pentatonic',
-    roots: { C:'C', D:'D', E:'E', F:'F', G:'G', A:'A', B:'B' },
   },
   ru: {
     appTitle:        'Аппликатура блокфлейты',
@@ -63,7 +64,6 @@ const TRANSLATIONS = {
     blues:           'Блюз',
     major_pentatonic:'Пентатоника (мажор)',
     minor_pentatonic:'Пентатоника (минор)',
-    roots: { C:'До', D:'Ре', E:'Ми', F:'Фа', G:'Соль', A:'Ля', B:'Си' },
   }
 };
 
@@ -71,30 +71,6 @@ const TRANSLATIONS = {
 function t(key) {
   return (TRANSLATIONS[state.lang] ?? TRANSLATIONS.en)[key] ?? key;
 }
-
-// ═══════════════════════════════════════════════════════════════
-// NOTE LOCALE NAMES
-// ═══════════════════════════════════════════════════════════════
-
-const NOTE_LOCALE_NAMES = {
-  en: {
-    "C4":"C4",   "C#4":"C#4",  "D4":"D4",   "D#4":"D#4",  "E4":"E4",
-    "F4":"F4",   "F#4":"F#4",  "G4":"G4",   "G#4":"G#4",  "A4":"A4",
-    "A#4":"A#4", "B4":"B4",    "C5":"C5",   "C#5":"C#5",  "D5":"D5",
-    "D#5":"D#5", "E5":"E5",    "F5":"F5",   "F#5":"F#5",  "G5":"G5",
-    "G#5":"G#5", "A5":"A5",    "A#5":"A#5", "B5":"B5",    "C6":"C6",
-    "C#6":"C#6", "D6":"D6",
-  },
-  ru: {
-    "C4":"До4",    "C#4":"До#4",   "D4":"Ре4",    "D#4":"Ре#4",
-    "E4":"Ми4",    "F4":"Фа4",     "F#4":"Фа#4",  "G4":"Соль4",
-    "G#4":"Соль#4","A4":"Ля4",     "A#4":"Ля#4",  "B4":"Си4",
-    "C5":"До5",    "C#5":"До#5",   "D5":"Ре5",    "D#5":"Ре#5",
-    "E5":"Ми5",    "F5":"Фа5",     "F#5":"Фа#5",  "G5":"Соль5",
-    "G#5":"Соль#5","A5":"Ля5",     "A#5":"Ля#5",  "B5":"Си5",
-    "C6":"До6",    "C#6":"До#6",   "D6":"Ре6",
-  }
-};
 
 // ═══════════════════════════════════════════════════════════════
 // DATA
@@ -132,39 +108,6 @@ const FINGERING_DATA = {
   "C#6": { baroque:[H(1),F(2),H(3),F(4),F(5),F(7),F(8)],     german:[H(1),F(2),H(3),F(4),F(5),F(7),F(8)] },
   "D6":  { baroque:[H(1),F(2),F(4),F(5),F(7),H(8)],           german:[H(1),F(2),F(4),F(5),F(7),H(8)] },
 };
-
-const PC_MAP = { C:0, 'C#':1, D:2, 'D#':3, E:4, F:5, 'F#':6, G:7, 'G#':8, A:9, 'A#':10, B:11 };
-
-function pitchClass(noteName) {
-  const m = noteName.match(/^([A-G]#?)(\d)$/);
-  return m ? (PC_MAP[m[1]] ?? null) : null;
-}
-
-const ROOT_NOTES = [
-  { name:'C' },
-  { name:'D' },
-  { name:'E' },
-  { name:'F' },
-  { name:'G' },
-  { name:'A' },
-  { name:'B' },
-];
-
-const SCALE_TYPES = {
-  major:            { ints:[2,2,1,2,2,2,1] },
-  minor:            { ints:[2,1,2,2,1,2,2] },
-  blues:            { ints:[3,2,1,1,3,2]   },
-  major_pentatonic: { ints:[2,2,3,2,3]     },
-  minor_pentatonic: { ints:[3,2,2,3,2]     }
-};
-
-function buildScale(rootPC, type) {
-  const ints = SCALE_TYPES[type].ints;
-  const out = [rootPC % 12];
-  let cur = rootPC;
-  for (let i = 0; i < ints.length - 1; i++) { cur += ints[i]; out.push(cur % 12); }
-  return out;
-}
 
 // ─── SVG hole positions ───
 // Координаты центров отверстий в системе координат SVG viewBox.
@@ -241,7 +184,7 @@ const state = {
   isPlaying:     false,
   isShuffled:    false,
   filterEnabled: true,      // Только ноты гаммы по умолчанию включено
-  selectedRoot:  'C',
+  selectedRoot:  0,
   selectedScale: 'major',
   showStaff:     false,     // показывать нотный стан
   showPiano:     true,      // показывать клавиши
@@ -252,8 +195,8 @@ const state = {
 
 function visibleNotes() {
   if (!state.filterEnabled) return state.noteOrder;
-  const pcs = buildScale(PC_MAP[state.selectedRoot], state.selectedScale);
-  return state.noteOrder.filter(n => pcs.includes(pitchClass(n)));
+  const pcs = MUSIC.buildScale(state.selectedRoot, state.selectedScale);
+  return state.noteOrder.filter(n => pcs.includes(MUSIC.pitchClass(n)));
 }
 
 function clampIndex() {
@@ -273,8 +216,7 @@ function currentName() {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function localeName(noteName) {
-  const map = NOTE_LOCALE_NAMES[state.lang] ?? NOTE_LOCALE_NAMES.en;
-  return map[noteName] ?? noteName;
+  return MUSIC.displayRecorderNote(noteName, state.selectedRoot, state.lang);
 }
 
 function renderNotesList() {
@@ -299,7 +241,7 @@ function renderNotesList() {
 
     const secondary = document.createElement('span');
     secondary.className = 'note-secondary';
-    secondary.textContent = name; // always EN (e.g. "C4")
+    secondary.textContent = MUSIC.displayNoteName(name, state.selectedRoot); // always EN (e.g. "Db4")
 
     btn.append(primary, secondary);
 
@@ -444,7 +386,7 @@ function updateShuffleBtn() {
 // Returns diatonic position (0 = C1) for a recorder note name.
 // Shifts octave down by 3: C4 → C1 (pos 0), D6 → D3 (pos 15).
 function diatonicPos(recName) {
-  const m = recName.match(/^([A-G])(#?)(\d)$/);
+  const m = recName.match(/^([A-G])([#b]?)(\d)$/);
   if (!m) return null;
   const letter = m[1];
   const oct    = parseInt(m[3]) - 3; // display octave (1-based)
@@ -500,12 +442,13 @@ function renderStaff() {
 
   // Notes
   notes.forEach((name, idx) => {
-    const dPos = diatonicPos(name);
+    const displayName = MUSIC.displayNoteName(name, state.selectedRoot);
+    const dPos = diatonicPos(displayName);
     if (dPos === null) return;
     const cx = centers[idx];
     const cy = staffY(dPos);
     const isCurrent = idx === state.currentIndex;
-    const isSharp   = name.includes('#');
+    const accidental = displayName.includes('#') ? '♯' : (displayName.includes('b') ? '♭' : '');
     // ── ЦВЕТ НОТ НА НОТНОМ СТАНЕ ──────────────────────────────────────────
     // Первое значение — активная (выделенная) нота, второе — остальные ноты.
     const noteColor = isCurrent ? '#18181b' : '#b0b0b0';
@@ -527,7 +470,7 @@ function renderStaff() {
       }
     }
 
-    // Кликабельная группа: прозрачная зона клика + знак диеза + головка ноты
+    // Кликабельная группа: прозрачная зона клика + знак альтерации + головка ноты
     const noteG = document.createElementNS(SVG_NS, 'g');
     noteG.style.cursor = 'pointer';
     noteG.addEventListener('click', () => {
@@ -537,21 +480,21 @@ function renderStaff() {
 
     // Прозрачный прямоугольник — увеличивает область клика вокруг маленькой головки
     const hit = document.createElementNS(SVG_NS, 'rect');
-    hit.setAttribute('x',      cx - (isSharp ? 20 : 10));
+    hit.setAttribute('x',      cx - (accidental ? 20 : 10));
     hit.setAttribute('y',      cy - 10);
-    hit.setAttribute('width',  isSharp ? 30 : 20);
+    hit.setAttribute('width',  accidental ? 30 : 20);
     hit.setAttribute('height', 20);
     hit.setAttribute('fill',   'transparent');
     noteG.appendChild(hit);
 
-    if (isSharp) {
+    if (accidental) {
       const txt = document.createElementNS(SVG_NS, 'text');
       txt.setAttribute('x', cx - 13);
       txt.setAttribute('y', cy + 4);
       txt.setAttribute('font-size', '11');
       txt.setAttribute('font-family', 'serif');
       txt.setAttribute('fill', noteColor);
-      txt.textContent = '♯';
+      txt.textContent = accidental;
       noteG.appendChild(txt);
     }
 
@@ -571,23 +514,14 @@ function renderStaff() {
   container.scrollLeft = savedScroll;  // restore — prevents reset to 0 after innerHTML clear
 }
 
-// ─── Piano helpers ───
-
-// Returns shifted display note name: "C4" → "C1", "D#5" → "D#2"
-function shiftDown3(recName) {
-  const m = recName.match(/^([A-G]#?)(\d)$/);
-  if (!m) return null;
-  return m[1] + (parseInt(m[2]) - 3);
-}
-
 function renderPiano() {
   const container = document.getElementById('pianoContainer');
   container.innerHTML = '';
 
   const notes       = visibleNotes();
   const curName     = currentName();
-  const visSet      = new Set(notes.map(shiftDown3).filter(Boolean));
-  const curDisplay  = shiftDown3(curName);
+  const visSet      = new Set(notes.map(n => MUSIC.displayPitchId(n, -3)).filter(Boolean));
+  const curDisplay  = MUSIC.displayPitchId(curName, -3);
 
   const svg = document.createElementNS(SVG_NS, 'svg');
   const H   = PIANO_WH + 4;
@@ -597,6 +531,7 @@ function renderPiano() {
 
   // White keys
   PIANO_WHITE_NAMES.forEach((name, idx) => {
+    const pitchId = MUSIC.displayPitchId(name);
     const x    = idx * PIANO_WW;
     const rect = document.createElementNS(SVG_NS, 'rect');
     rect.setAttribute('x',      x + 0.5);
@@ -608,15 +543,15 @@ function renderPiano() {
     rect.setAttribute('stroke-width', '1');
     let fill = '#ffffff';
     // ── ЦВЕТ АКТИВНОЙ БЕЛОЙ КЛАВИШИ ──────────────────────────────────────
-    if (name === curDisplay)       fill = '#8EC5FF';
+    if (pitchId === curDisplay)    fill = '#8EC5FF';
     // ── ЦВЕТ БЕЛОЙ КЛАВИШИ В ТЕКУЩЕЙ ГАММЕ (не активная) ─────────────────
-    else if (visSet.has(name))     fill = '#FFEDD4';
+    else if (visSet.has(pitchId))  fill = '#FFEDD4';
     rect.setAttribute('fill', fill);
     // Клик — переход на эту ноту (только если она есть в текущем списке)
-    if (name === curDisplay || visSet.has(name)) {
+    if (pitchId === curDisplay || visSet.has(pitchId)) {
       rect.style.cursor = 'pointer';
       rect.addEventListener('click', () => {
-        const rn = notes.find(n => shiftDown3(n) === name);
+        const rn = notes.find(n => MUSIC.displayPitchId(n, -3) === pitchId);
         if (rn !== undefined) {
           state.currentIndex = notes.indexOf(rn);
           update();
@@ -628,6 +563,7 @@ function renderPiano() {
 
   // Black keys (drawn on top)
   PIANO_BLACK_DEFS.forEach(({ name, left }) => {
+    const pitchId = MUSIC.displayPitchId(name);
     const x    = (left + 1) * PIANO_WW - PIANO_BW / 2;
     const rect = document.createElementNS(SVG_NS, 'rect');
     rect.setAttribute('x',      x);
@@ -637,15 +573,15 @@ function renderPiano() {
     rect.setAttribute('rx',     2);
     let fill = '#18181b';
     // ── ЦВЕТ АКТИВНОЙ ЧЁРНОЙ КЛАВИШИ ─────────────────────────────────────
-    if (name === curDisplay)       fill = '#50A2FF';
+    if (pitchId === curDisplay)    fill = '#50A2FF';
     // ── ЦВЕТ ЧЁРНОЙ КЛАВИШИ В ТЕКУЩЕЙ ГАММЕ (не активная) ────────────────
-    else if (visSet.has(name))     fill = '#FF8904';
+    else if (visSet.has(pitchId))  fill = '#FF8904';
     rect.setAttribute('fill', fill);
     // Клик — переход на эту ноту (только если она есть в текущем списке)
-    if (name === curDisplay || visSet.has(name)) {
+    if (pitchId === curDisplay || visSet.has(pitchId)) {
       rect.style.cursor = 'pointer';
       rect.addEventListener('click', () => {
-        const rn = notes.find(n => shiftDown3(n) === name);
+        const rn = notes.find(n => MUSIC.displayPitchId(n, -3) === pitchId);
         if (rn !== undefined) {
           state.currentIndex = notes.indexOf(rn);
           update();
@@ -765,7 +701,7 @@ function syncSettingsUI() {
     b.classList.toggle('active', b.dataset.system === state.system);
   });
   document.querySelectorAll('#rootBtns .pill-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.root === state.selectedRoot);
+    b.classList.toggle('active', Number(b.dataset.root) === state.selectedRoot);
   });
   document.querySelectorAll('#scaleTypeBtns .pill-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.type === state.selectedScale);
@@ -916,17 +852,17 @@ function setupScrollSync() {
 function buildSettingsUI() {
   const rb = document.getElementById('rootBtns');
   rb.innerHTML = '';
-  ROOT_NOTES.forEach(({ name }) => {
+  MUSIC.ROOT_NOTES.forEach(({ pc, label }) => {
     const btn = document.createElement('button');
     btn.className = 'pill-btn';
-    btn.dataset.root = name;
-    btn.textContent = t('roots')[name] ?? name;
+    btn.dataset.root = String(pc);
+    btn.textContent = label;
     rb.appendChild(btn);
   });
 
   const tb = document.getElementById('scaleTypeBtns');
   tb.innerHTML = '';
-  Object.keys(SCALE_TYPES).forEach(key => {
+  Object.keys(MUSIC.SCALE_TYPES).forEach(key => {
     const btn = document.createElement('button');
     btn.className = 'pill-btn';
     btn.dataset.type = key;
@@ -977,7 +913,7 @@ function init() {
   document.getElementById('rootBtns').addEventListener('click', e => {
     const btn = e.target.closest('.pill-btn');
     if (!btn) return;
-    state.selectedRoot = btn.dataset.root;
+    state.selectedRoot = Number(btn.dataset.root);
     syncSettingsUI();
     onScaleChange();
   });
