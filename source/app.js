@@ -24,6 +24,8 @@ const TRANSLATIONS = {
     displayPiano:    'Piano',
     displayNone:     'None',
     scaleFilter:     'Scale notes only',
+    sound:           'Sound',
+    soundEnabled:    'Enable sound',
     tonic:           'Tonic',
     scaleType:       'Scale Type',
     leftHand:        'Left',
@@ -53,6 +55,8 @@ const TRANSLATIONS = {
     displayPiano:    'Клавиши',
     displayNone:     'Ничего',
     scaleFilter:     'Только ноты гаммы',
+    sound:           'Звук',
+    soundEnabled:    'Включить звук',
     tonic:           'Тоника',
     scaleType:       'Тип гаммы',
     leftHand:        'Левая',
@@ -184,9 +188,10 @@ const state = {
   isPlaying:     false,
   isShuffled:    false,
   filterEnabled: true,      // Только ноты гаммы по умолчанию включено
+  soundEnabled:  true,      // Звук по умолчанию включён
   selectedRoot:  0,
   selectedScale: 'major',
-  showStaff:     false,     // показывать нотный стан
+  showStaff:     true,      // показывать нотный стан
   showPiano:     true,      // показывать клавиши
   lang:          'ru',      // будет перезаписан в init()
   orientation:   'portrait', // будет перезаписан в init()
@@ -207,6 +212,10 @@ function clampIndex() {
 function currentName() {
   clampIndex();
   return visibleNotes()[state.currentIndex] || null;
+}
+
+function playNoteIfEnabled(noteName = currentName()) {
+  if (state.soundEnabled && noteName) SOUND.playNote(noteName);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -248,6 +257,7 @@ function renderNotesList() {
     btn.addEventListener('click', () => {
       state.currentIndex = idx;
       update();
+      playNoteIfEnabled(name);
     });
 
     li.appendChild(btn);
@@ -477,6 +487,7 @@ function renderStaff() {
     noteG.addEventListener('click', () => {
       state.currentIndex = idx;
       update();
+      playNoteIfEnabled(name);
     });
 
     // Прозрачный прямоугольник — увеличивает область клика вокруг маленькой головки
@@ -556,6 +567,7 @@ function renderPiano() {
         if (rn !== undefined) {
           state.currentIndex = notes.indexOf(rn);
           update();
+          playNoteIfEnabled(rn);
         }
       });
     }
@@ -586,6 +598,7 @@ function renderPiano() {
         if (rn !== undefined) {
           state.currentIndex = notes.indexOf(rn);
           update();
+          playNoteIfEnabled(rn);
         }
       });
     }
@@ -637,6 +650,7 @@ function scheduleNext() {
     const notes = visibleNotes();
     state.currentIndex = (state.currentIndex + 1) % notes.length;
     update();
+    playNoteIfEnabled();
     scheduleNext();
   }, 3000);
 }
@@ -645,6 +659,7 @@ function play() {
   if (state.isPlaying) return;
   state.isPlaying = true;
   updatePlayBtn();
+  playNoteIfEnabled();
   scheduleNext();
 }
 
@@ -715,6 +730,7 @@ function syncSettingsUI() {
     b.classList.toggle('active', b.dataset.lang === state.lang);
   });
   document.getElementById('scaleFilter').checked = state.filterEnabled;
+  document.getElementById('soundToggle').checked = state.soundEnabled;
 
   // Блокируем «Тоника» и «Тип гаммы», когда фильтр по гамме выключен
   const scaleDisabled = !state.filterEnabled;
@@ -746,6 +762,8 @@ function applyTranslationsToDOM() {
   // Group labels
   document.querySelector('#systemBtns').closest('.s-group').querySelector('.s-label').textContent  = t('system');
   document.querySelector('#displayBtns').closest('.s-group').querySelector('.s-label').textContent = t('display');
+  document.querySelector('#soundGroup .s-label').textContent     = t('sound');
+  document.querySelector('#soundToggle + span').textContent      = t('soundEnabled');
   document.querySelector('#rootGroup .s-label').textContent      = t('tonic');
   document.querySelector('#scaleTypeGroup .s-label').textContent = t('scaleType');
   document.querySelector('#langGroup .s-label').textContent      = t('language');
@@ -945,6 +963,12 @@ function init() {
     syncSettingsUI();
     renderNotesList();
     update();
+  });
+
+  // Sound toggle
+  document.getElementById('soundToggle').addEventListener('change', e => {
+    state.soundEnabled = e.target.checked;
+    syncSettingsUI();
   });
 
   // Language selector

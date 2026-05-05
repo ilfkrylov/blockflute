@@ -40,10 +40,10 @@ test('uses fixed canonical root names and styles', () => {
 });
 
 test('formats note names with the selected root style without mixing accidentals', () => {
-  assert.equal(music.displayRecorderNote('C#4', 1, 'en'), 'Db4');
-  assert.equal(music.displayRecorderNote('D#5', 3, 'en'), 'Eb5');
-  assert.equal(music.displayRecorderNote('F#5', 6, 'en'), 'F#5');
-  assert.equal(music.displayRecorderNote('A#4', 10, 'ru'), 'Сиb4');
+  assert.equal(music.displayRecorderNote('C#4', 1, 'en'), 'D♭⁴');
+  assert.equal(music.displayRecorderNote('D#5', 3, 'en'), 'E♭⁵');
+  assert.equal(music.displayRecorderNote('F#5', 6, 'en'), 'F♯⁵');
+  assert.equal(music.displayRecorderNote('A#4', 10, 'ru'), 'Си♭⁴');
 });
 
 test('creates pitch ids independent of enharmonic spelling', () => {
