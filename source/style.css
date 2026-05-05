@@ -415,17 +415,31 @@ body {
 
 /* SVG transform is applied by JS (applySvgOrientationTransform) */
 
-/* Note buttons: smaller to fit more notes without scrolling */
+/* In landscape the list uses 16 equal slots across the app width.
+   Short scale lists are spread across the whole row; longer lists keep horizontal scrolling.
+   Staff note positions are still derived from actual .note-btn centers in app.js. */
+.landscape #notesList {
+  min-width: 100%;
+  justify-content: space-between;
+}
+
+.landscape .note-item {
+  flex: 0 0 calc((100% - 30px) / 16);
+}
+
 .landscape .note-btn {
-  min-width: 32px;
-  padding: 4px 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 2px;
 }
 
 .landscape .note-btn .note-primary {
-  font-size: 11px;
+  font-size: 13px;
 }
 
-/* No room for secondary (EN) label in compact landscape buttons */
 .landscape .note-secondary {
-  display: none;
+  display: block;
+  font-size: 10px;
 }
+
+.landscape.lang-en .note-secondary { display: none; }

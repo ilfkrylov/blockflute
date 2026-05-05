@@ -3,6 +3,27 @@
 const SHARP_NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLAT_NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
+// Developer-facing display settings. Change these two values to switch note labels
+// between text accidentals (#/b) and musical accidentals (♯/♭).
+const NOTE_DISPLAY = {
+  sharp: '♯',
+  flat: '♭',
+};
+
+const SUPERSCRIPT_DIGITS = {
+  '-': '⁻',
+  0: '⁰',
+  1: '¹',
+  2: '²',
+  3: '³',
+  4: '⁴',
+  5: '⁵',
+  6: '⁶',
+  7: '⁷',
+  8: '⁸',
+  9: '⁹',
+};
+
 const ROOT_NOTES = [
   { pc: 0, label: 'C',       canonicalName: 'C',  style: 'sharp' },
   { pc: 1, label: 'C# / Db', canonicalName: 'Db', style: 'flat'  },
@@ -27,6 +48,16 @@ const SCALE_TYPES = {
 };
 
 const RU_BASE_NAMES = {
+  C: 'До',
+  D: 'Ре',
+  E: 'Ми',
+  F: 'Фа',
+  G: 'Соль',
+  A: 'Ля',
+  B: 'Си',
+};
+
+const RU_ROOT_BASE_NAMES = {
   C: 'До',
   D: 'Ре',
   E: 'Ми',
@@ -72,6 +103,33 @@ function noteNameForPC(pc, style) {
   return (style === 'flat' ? FLAT_NOTE_NAMES : SHARP_NOTE_NAMES)[normPC(pc)];
 }
 
+function accidentalForSpelling(spelling) {
+  if (spelling.includes('#')) return NOTE_DISPLAY.sharp;
+  if (spelling.includes('b')) return NOTE_DISPLAY.flat;
+  return '';
+}
+
+function formatSpelling(spelling, lang) {
+  const m = spelling.match(/^([A-G])([#b]?)$/);
+  if (!m) return spelling;
+  const baseName = lang === 'ru' ? (RU_BASE_NAMES[m[1]] ?? m[1]) : m[1];
+  return `${baseName}${accidentalForSpelling(spelling)}`;
+}
+
+function formatRootSpelling(spelling, lang) {
+  const m = spelling.match(/^([A-G])([#b]?)$/);
+  if (!m) return spelling;
+  const baseName = lang === 'ru' ? (RU_ROOT_BASE_NAMES[m[1]] ?? m[1]) : m[1];
+  return `${baseName}${accidentalForSpelling(spelling)}`;
+}
+
+function formatOctave(octave) {
+  return String(octave)
+    .split('')
+    .map(char => SUPERSCRIPT_DIGITS[char] ?? char)
+    .join('');
+}
+
 function parseNoteName(noteName) {
   const m = String(noteName).match(/^([A-G](?:#|b)?)(-?\d+)$/);
   if (!m) return null;
@@ -97,10 +155,7 @@ function buildScale(rootPC, type) {
 }
 
 function formatLocalizedNoteName(spelling, octave, lang) {
-  if (lang !== 'ru') return `${spelling}${octave}`;
-  const m = spelling.match(/^([A-G])([#b]?)$/);
-  if (!m) return `${spelling}${octave}`;
-  return `${RU_BASE_NAMES[m[1]] ?? m[1]}${m[2]}${octave}`;
+  return `${formatSpelling(spelling, lang)}${formatOctave(octave)}`;
 }
 
 function displayRecorderNote(noteName, rootPC, lang = 'en') {
@@ -113,7 +168,31 @@ function displayRecorderNote(noteName, rootPC, lang = 'en') {
 function displayNoteName(noteName, rootPC) {
   const parsed = parseNoteName(noteName);
   if (!parsed) return noteName;
-  return `${noteNameForPC(parsed.pc, rootStyle(rootPC))}${parsed.octave}`;
+  return formatLocalizedNoteName(noteNameForPC(parsed.pc, rootStyle(rootPC)), parsed.octave, 'en');
+}
+
+function displayNoteSpelling(noteName, rootPC) {
+  const parsed = parseNoteName(noteName);
+  if (!parsed) return noteName;
+  return noteNameForPC(parsed.pc, rootStyle(rootPC));
+}
+
+function displayPlainNoteName(noteName, rootPC) {
+  const parsed = parseNoteName(noteName);
+  if (!parsed) return noteName;
+  return `${displayNoteSpelling(noteName, rootPC)}${parsed.octave}`;
+}
+
+function displayAccidental(spelling) {
+  return accidentalForSpelling(spelling);
+}
+
+function displayRootName(rootPC, lang = 'en') {
+  const root = rootDef(rootPC);
+  return root.label
+    .split(' / ')
+    .map(spelling => formatRootSpelling(spelling, lang))
+    .join(' / ');
 }
 
 function displayPitchId(noteName, octaveShift = 0) {
@@ -125,12 +204,18 @@ function displayPitchId(noteName, octaveShift = 0) {
 const api = {
   SHARP_NOTE_NAMES,
   FLAT_NOTE_NAMES,
+  NOTE_DISPLAY,
   ROOT_NOTES,
   SCALE_TYPES,
   buildScale,
+  displayAccidental,
   displayNoteName,
+  displayNoteSpelling,
   displayPitchId,
+  displayPlainNoteName,
   displayRecorderNote,
+  displayRootName,
+  formatOctave,
   noteNameForPC,
   parseNoteName,
   pitchClass,

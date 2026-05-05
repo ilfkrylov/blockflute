@@ -442,13 +442,14 @@ function renderStaff() {
 
   // Notes
   notes.forEach((name, idx) => {
-    const displayName = MUSIC.displayNoteName(name, state.selectedRoot);
+    const displayName = MUSIC.displayPlainNoteName(name, state.selectedRoot);
+    const displaySpelling = MUSIC.displayNoteSpelling(name, state.selectedRoot);
     const dPos = diatonicPos(displayName);
     if (dPos === null) return;
     const cx = centers[idx];
     const cy = staffY(dPos);
     const isCurrent = idx === state.currentIndex;
-    const accidental = displayName.includes('#') ? '♯' : (displayName.includes('b') ? '♭' : '');
+    const accidental = MUSIC.displayAccidental(displaySpelling);
     // ── ЦВЕТ НОТ НА НОТНОМ СТАНЕ ──────────────────────────────────────────
     // Первое значение — активная (выделенная) нота, второе — остальные ноты.
     const noteColor = isCurrent ? '#18181b' : '#b0b0b0';
@@ -852,11 +853,11 @@ function setupScrollSync() {
 function buildSettingsUI() {
   const rb = document.getElementById('rootBtns');
   rb.innerHTML = '';
-  MUSIC.ROOT_NOTES.forEach(({ pc, label }) => {
+  MUSIC.ROOT_NOTES.forEach(({ pc }) => {
     const btn = document.createElement('button');
     btn.className = 'pill-btn';
     btn.dataset.root = String(pc);
-    btn.textContent = label;
+    btn.textContent = MUSIC.displayRootName(pc, state.lang);
     rb.appendChild(btn);
   });
 
